@@ -24,7 +24,8 @@ for s in src:
     bump = int(s.get("bump") or 0)
     rows.append({"id": s["id"], "who": str(s.get("who") or ""), "year": str(s.get("year") or ""),
                  "url": str(s.get("url") or ""),
-                 "text": t, "esc": e, "grab": g, "rank": score + bump, "score": score, "bump": bump,
+                 "text": (s.get("hook") or "").strip() or t, "orig": t if (s.get("hook") or "").strip() else "",
+                 "esc": e, "grab": g, "rank": score + bump, "score": score, "bump": bump,
                  "cat": str(s.get("cat") or "other"), "cut": bool(s.get("cut")),
                  "aism": bool(re.search(r"aisafetymemes|ai safety memes",
                                         str(s.get("who") or "") + str(s.get("url") or ""), re.I))})
@@ -46,7 +47,7 @@ def row_html(r):
             "<span class='rk %s'>%d</span>"
             "<span class='sc'><i>event</i>%s<i>telling</i>%s</span>"
             "<span class='meta'>%s%s%s</span>"
-            "<span class='tx'>%s</span>"
+            "<span class='tx'%s>%s</span>"
             "<span class='act'><button class='up' title='more important'>▲</button>"
             "<button class='dn' title='less important'>▼</button>"
             "<button class='x' title='never use this one'>✕</button></span></li>"
@@ -55,7 +56,7 @@ def row_html(r):
                E(r["year"]), " &middot; " if r["who"] else "",
                ("<a class='src' href='%s' target='_blank' rel='noopener' title='open the source'>%s ↗</a>"
                 % (E(r["url"]), E(r["who"][:26]))) if r["url"] else E(r["who"][:26]),
-               E(r["text"][:300])))
+               (" title='original: %s'" % E(r["orig"])) if r["orig"] else "", E(r["text"][:300])))
 
 
 def cat_html(cat):

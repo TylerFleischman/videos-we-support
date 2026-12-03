@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Anchor bank</title><style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Anchor bank</title><style>
 :root{--bg:#0e1116;--card:#161b22;--edge:#232a33;--tx:#e6edf3;--mut:#9aa7b4;--grn:#6fd39a;--red:#ff8b7d;--amb:#e0b874}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;padding:26px 20px 120px}
 .wrap{max-width:1320px;margin:0 auto}h1{font-size:24px;margin:0 0 6px}
@@ -17,7 +17,7 @@ li.row.dragging{opacity:.4}
 .rk{flex:0 0 auto;width:25px;height:25px;border-radius:6px;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .t10{background:#3a1f1c;color:#ff9d92}.t8{background:#3a2f18;color:var(--amb)}.t6{background:#1c2b22;color:var(--grn)}.t1{background:#1b2027;color:var(--mut)}
 .sc{flex:0 0 104px;font-size:10px;color:#6b7885;padding-top:5px}
-.sc i{font-style:normal;margin-right:3px}
+.sc i{font-style:normal;margin-right:3px}.sc i+i{margin-left:6px}
 .meta{flex:0 0 172px;color:var(--mut);font-size:11.5px;padding-top:4px}
 li.row.saved{outline:2px solid #4d9c5a;transition:outline .2s}
 a.src{color:#7fb2e5;text-decoration:none}a.src:hover{color:#a9cdf3;text-decoration:underline}
@@ -29,6 +29,30 @@ a.src{color:#7fb2e5;text-decoration:none}a.src:hover{color:#a9cdf3;text-decorati
 #bar .in{max-width:1320px;margin:0 auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 #bar b{color:var(--tx)}
 #bar button{font:inherit;font-size:13px;border:1px solid #33404e;background:#1b222b;color:#dbe3ea;border-radius:7px;padding:7px 13px;cursor:pointer}
+@media (max-width:760px){
+  body{padding:16px 16px 190px}
+  h1{font-size:21px}
+  .lead{font-size:14px}
+  .how{font-size:13px;padding:10px 12px}
+  li.row{flex-wrap:wrap;gap:5px 8px;padding:8px 10px}
+  .sc{flex:0 0 auto;padding-top:4px}
+  .meta{flex:1 1 120px;min-width:0;padding-top:4px}
+  a.src{overflow-wrap:anywhere}
+  .tx{order:5;flex:1 1 100%;font-size:15px}
+  .act{order:6;flex:1 1 100%;justify-content:flex-end;gap:6px}
+  #bar{padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px))}
+  #bar .in{gap:6px 12px;font-size:12.5px}
+  #bar .live{display:none}
+  #bar button{font-size:12.5px;padding:6px 10px}
+  #whoami,#status{flex:1 1 100%;font-size:12px}
+  #whoami:empty,#status:empty{display:none}
+}
+/* touch screens: finger-sized controls; the handle drags with a finger (see the touch drag script) */
+@media (hover:none) and (pointer:coarse){
+  .grip{font-size:19px;line-height:1;padding:2px 6px 6px 0;touch-action:none;color:#6b7885}
+  .act button{font-size:15px;min-width:44px;min-height:38px;padding:6px 10px}
+  #bar button{min-height:36px}
+}
 </style></head><body><div class="wrap">
 <h1>Anchor bank</h1>
 <p class="lead">Every real incident the generator can build on, grouped by category and ranked best-first. Two scores: <b>event</b> is how far the AI went, <b>telling</b> is whether the sentence would stop a normal person scrolling. The rank is the lower of the two, which is why a huge event described badly sits low.</p>
@@ -39,7 +63,7 @@ a.src{color:#7fb2e5;text-decoration:none}a.src:hover{color:#a9cdf3;text-decorati
   <span><b id="ncut">&hellip;</b> cut in the bank</span><span><b id="nmoved">&hellip;</b> moved</span>
   <button id="copy">Copy decisions</button><button id="resend">Re-send all</button>
   <span id="whoami"></span><span id="status"></span>
-  <span style="margin-left:auto">changes go live in the generator within seconds</span>
+  <span class="live" style="margin-left:auto">changes go live in the generator within seconds</span>
 </div></div>
 <script>
 const BASE="https://videos-similar-api-production.up.railway.app";
@@ -112,6 +136,7 @@ document.addEventListener("click",e=>{
 });
 let dragging=null;
 document.addEventListener("dragstart",e=>{
+  if(typeof tdrag!=="undefined"&&tdrag!==null){e.preventDefault();return;}
   if(e.target.closest&&e.target.closest("a.src")){e.preventDefault();return;}
   const li=e.target.closest&&e.target.closest("li.row");
   if(!li)return;dragging=li;li.classList.add("dragging");});
@@ -131,6 +156,41 @@ function dropped(li){
   li.dataset.bump=bumpOf(li)+(target-was); show(li);
   record(li);
 }
+// TOUCH DRAG. HTML5 drag-and-drop never fires for a finger, so on phones the handle follows the
+// pointer instead and hands the row to dropped(), exactly like a mouse drag. It stays inside the category.
+let tdrag=null, traf=0, tlastY=0, tfrom=null;
+function tplace(y){
+  const el=document.elementFromPoint(window.innerWidth/2,y), li=el&&el.closest&&el.closest("li.row");
+  if(!li||li===dragging||li.parentNode!==dragging.parentNode)return;
+  const r=li.getBoundingClientRect();
+  li.parentNode.insertBefore(dragging,(y-r.top)>r.height/2?li.nextSibling:li);
+}
+function tscroll(){   // scroll while the finger rests near the top, or just above the bottom bar
+  if(tdrag===null)return;
+  const barTop=$("#bar").getBoundingClientRect().top, edge=70;
+  const v=tlastY<edge?-Math.ceil((edge-tlastY)/5):tlastY>barTop-edge?Math.ceil((tlastY-(barTop-edge))/5):0;
+  if(v){window.scrollBy(0,v);tplace(tlastY);}
+  traf=requestAnimationFrame(tscroll);
+}
+document.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse")return;
+  const g=e.target.closest&&e.target.closest(".grip"); if(!g||dragging)return;
+  e.preventDefault(); dragging=g.closest("li.row"); dragging.classList.add("dragging");
+  tfrom=dragging.previousElementSibling;   // a tap, or a slide back to the start, is not a vote
+  tdrag=e.pointerId; tlastY=e.clientY;
+  try{g.setPointerCapture(e.pointerId);}catch(err){}
+  traf=requestAnimationFrame(tscroll);
+});
+document.addEventListener("pointermove",e=>{
+  if(tdrag!==e.pointerId)return; e.preventDefault(); tlastY=e.clientY; tplace(e.clientY);
+},{passive:false});
+function tend(e){
+  if(tdrag!==e.pointerId)return; tdrag=null; cancelAnimationFrame(traf);
+  const li=dragging; dragging=null; li.classList.remove("dragging");
+  if(li.previousElementSibling!==tfrom)dropped(li);
+}
+document.addEventListener("pointerup",tend);
+document.addEventListener("pointercancel",tend);
 document.addEventListener("dragend",()=>{
   if(dragging){dragging.classList.remove("dragging"); dropped(dragging);}
   dragging=null;});
